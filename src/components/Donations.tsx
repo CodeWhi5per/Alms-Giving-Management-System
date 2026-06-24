@@ -1,5 +1,7 @@
+'use client';
+
 import { useState, useMemo } from 'react';
-import { useData } from '../context/DataContext';
+import { useData } from '@/hooks/useData';
 import { AmountDisplay } from './AmountDisplay';
 import { EmptyState } from './EmptyState';
 import { ConfirmModal } from './ConfirmModal';
@@ -58,48 +60,60 @@ export function Donations() {
     });
   }, [donations, searchTerm, sortField, sortOrder, filterStatus]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.amount) return;
 
-    if (editingId) {
-      updateDonation(editingId, {
-        name: formData.name,
-        amount: parseFloat(formData.amount),
-        collected: formData.collected,
-        date: formData.date,
+    try {
+      if (editingId) {
+        await updateDonation(editingId, {
+          name: formData.name,
+          amount: parseFloat(formData.amount),
+          collected: formData.collected,
+          date: formData.date,
+        });
+        setToast({ message: 'Donation updated successfully!', type: 'success' });
+        setEditingId(null);
+      } else {
+        await addDonation({
+          name: formData.name,
+          amount: parseFloat(formData.amount),
+          collected: formData.collected,
+          date: formData.date,
+        });
+        setToast({ message: 'Donation added successfully!', type: 'success' });
+      }
+
+      setFormData({
+        name: '',
+        amount: '',
+        collected: false,
+        date: new Date().toISOString().split('T')[0],
       });
-      setToast({ message: 'Donation updated successfully!', type: 'success' });
-      setEditingId(null);
-    } else {
-      addDonation({
-        name: formData.name,
-        amount: parseFloat(formData.amount),
-        collected: formData.collected,
-        date: formData.date,
-      });
-      setToast({ message: 'Donation added successfully!', type: 'success' });
+      setShowForm(false);
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : 'Error processing donation', type: 'error' });
     }
-
-    setFormData({
-      name: '',
-      amount: '',
-      collected: false,
-      date: new Date().toISOString().split('T')[0],
-    });
-    setShowForm(false);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteId) return;
-    deleteDonation(deleteId);
-    setDeleteId(null);
-    setToast({ message: 'Donation deleted successfully!', type: 'success' });
+    try {
+      await deleteDonation(deleteId);
+      setDeleteId(null);
+      setToast({ message: 'Donation deleted successfully!', type: 'success' });
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : 'Error deleting donation', type: 'error' });
+    }
   };
 
-  const handleToggleCollected = (id: string) => {
-    toggleDonationCollected(id);
-    setToast({ message: 'Payment status updated!', type: 'success' });
+  const handleToggleCollected = async (id: string) => {
+    try {
+      await toggleDonationCollected(id);
+      setToast({ message: 'Payment status updated!', type: 'success' });
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : 'Error updating status', type: 'error' });
+    }
   };
 
   const handleEdit = (donation: typeof donations[0]) => {

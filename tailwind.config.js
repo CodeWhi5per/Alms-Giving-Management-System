@@ -1,6 +1,10 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  content: [
+    './app/**/*.{js,ts,jsx,tsx}',
+    './src/**/*.{js,ts,jsx,tsx}',
+    './hooks/**/*.{js,ts,jsx,tsx}',
+  ],
   theme: {
     extend: {
       colors: {
@@ -62,8 +66,8 @@ export default {
         },
       },
       fontFamily: {
-        sinhala: ['"Noto Sans Sinhala"', 'sans-serif'],
-        sans: ['Poppins', 'Inter', 'sans-serif'],
+        sans: ['var(--font-poppins)', 'var(--font-inter)', 'sans-serif'],
+        sinhala: ['var(--font-noto-sans-sinhala)', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

@@ -1,5 +1,8 @@
+'use client';
+
 import { useState } from 'react';
-import { useData, BudgetItem, BudgetLineItem } from '../context/DataContext';
+import { useData } from '@/hooks/useData';
+import { BudgetItem, BudgetLineItem } from '@/lib/types';
 import { AmountDisplay } from './AmountDisplay';
 import { EmptyState } from './EmptyState';
 import { ConfirmModal } from './ConfirmModal';
@@ -58,37 +61,41 @@ export function BudgetBilling() {
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.topic || !formData.description || !formData.estimatedAmount) return;
 
-    const budgetData = {
-      topic: formData.topic,
-      description: formData.description,
-      estimatedAmount: parseFloat(formData.estimatedAmount),
-      date: formData.date,
-      lineItems: [],
-    };
+    try {
+      const budgetData = {
+        topic: formData.topic,
+        description: formData.description,
+        estimatedAmount: parseFloat(formData.estimatedAmount),
+        date: formData.date,
+        lineItems: [],
+      };
 
-    if (editingBudget) {
-      const existingBudget = budgetItems.find((b) => b.id === editingBudget);
-      if (existingBudget) {
-        updateBudgetItem(editingBudget, { ...budgetData, lineItems: existingBudget.lineItems || [] });
-        setToast({ message: 'Budget updated successfully!', type: 'success' });
+      if (editingBudget) {
+        const existingBudget = budgetItems.find((b) => b.id === editingBudget);
+        if (existingBudget) {
+          await updateBudgetItem(editingBudget, { ...budgetData, lineItems: existingBudget.lineItems || [] });
+          setToast({ message: 'Budget updated successfully!', type: 'success' });
+        }
+        setEditingBudget(null);
+      } else {
+        await addBudgetItem(budgetData);
+        setToast({ message: 'Budget created successfully!', type: 'success' });
       }
-      setEditingBudget(null);
-    } else {
-      addBudgetItem(budgetData);
-      setToast({ message: 'Budget created successfully!', type: 'success' });
-    }
 
-    setFormData({
-      topic: '',
-      description: '',
-      estimatedAmount: '',
-      date: new Date().toISOString().split('T')[0],
-    });
-    setShowForm(false);
+      setFormData({
+        topic: '',
+        description: '',
+        estimatedAmount: '',
+        date: new Date().toISOString().split('T')[0],
+      });
+      setShowForm(false);
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : 'Error processing budget', type: 'error' });
+    }
   };
 
   const handleEditBudget = (budget: BudgetItem) => {
@@ -102,37 +109,50 @@ export function BudgetBilling() {
     setShowForm(true);
   };
 
-  const handleAddLineItem = (e: React.FormEvent, budgetId: string) => {
+  const handleAddLineItem = async (e: React.FormEvent, budgetId: string) => {
     e.preventDefault();
     if (!lineItemFormData.itemName || !lineItemFormData.quantity || !lineItemFormData.unitPrice) return;
 
-    addBudgetLineItem(budgetId, {
-      itemName: lineItemFormData.itemName,
-      quantity: parseFloat(lineItemFormData.quantity),
-      unitPrice: parseFloat(lineItemFormData.unitPrice),
-    });
+    try {
+      await addBudgetLineItem(budgetId, {
+        itemName: lineItemFormData.itemName,
+        quantity: parseFloat(lineItemFormData.quantity),
+        unitPrice: parseFloat(lineItemFormData.unitPrice),
+        budgetId: budgetId,
+      });
 
-    setLineItemFormData({
-      itemName: '',
-      quantity: '',
-      unitPrice: '',
-    });
-    setShowLineItemForm(null);
-    setToast({ message: 'Item added successfully!', type: 'success' });
+      setLineItemFormData({
+        itemName: '',
+        quantity: '',
+        unitPrice: '',
+      });
+      setShowLineItemForm(null);
+      setToast({ message: 'Item added successfully!', type: 'success' });
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : 'Error adding line item', type: 'error' });
+    }
   };
 
-  const handleDeleteBudget = () => {
+  const handleDeleteBudget = async () => {
     if (!deleteId) return;
-    deleteBudgetItem(deleteId);
-    setDeleteId(null);
-    setToast({ message: 'Budget deleted successfully!', type: 'success' });
+    try {
+      await deleteBudgetItem(deleteId);
+      setDeleteId(null);
+      setToast({ message: 'Budget deleted successfully!', type: 'success' });
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : 'Error deleting budget', type: 'error' });
+    }
   };
 
-  const handleDeleteLineItem = () => {
+  const handleDeleteLineItem = async () => {
     if (!deleteLineItemId) return;
-    deleteBudgetLineItem(deleteLineItemId.budgetId, deleteLineItemId.lineItemId);
-    setDeleteLineItemId(null);
-    setToast({ message: 'Item deleted successfully!', type: 'success' });
+    try {
+      await deleteBudgetLineItem(deleteLineItemId.budgetId, deleteLineItemId.lineItemId);
+      setDeleteLineItemId(null);
+      setToast({ message: 'Item deleted successfully!', type: 'success' });
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : 'Error deleting item', type: 'error' });
+    }
   };
 
   const getBudgetTotal = (budget: BudgetItem) => {
@@ -418,7 +438,7 @@ export function BudgetBilling() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-ink-100">
-                          {budget.lineItems.map((item, index) => (
+                          {(budget.lineItems || []).map((item, index) => (
                             <tr key={item.id} className="hover:bg-cream-200 transition-colors">
                               <td className="px-6 py-3 text-sm text-ink-500">{index + 1}</td>
                               <td className="px-6 py-3 text-sm font-medium text-ink-900 flex items-center gap-2">
@@ -449,7 +469,7 @@ export function BudgetBilling() {
                   </div>
                 )}
 
-                {isExpanded && budget.lineItems.length === 0 && (
+                {isExpanded && (budget.lineItems || []).length === 0 && (
                   <div className="border-t border-ink-100 p-8 text-center text-ink-400">
                     <Package className="w-12 h-12 mx-auto mb-2 opacity-50" />
                     <p className="text-sm">No items added yet. Click "Add Item" to get started.</p>

@@ -1,4 +1,6 @@
-import { useData } from '../context/DataContext';
+'use client';
+
+import { useData } from '@/hooks/useData';
 import { StatCard } from './StatCard';
 import { AmountDisplay } from './AmountDisplay';
 import {
@@ -275,9 +277,6 @@ export function Dashboard() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-ink-900 truncate">{donor.name}</p>
-                    {donor.note && (
-                      <p className="text-xs text-ink-500 truncate mt-0.5">{donor.note}</p>
-                    )}
                   </div>
                   <div className="text-right">
                     <AmountDisplay amount={donor.amount} className="text-forest-600 font-bold" />

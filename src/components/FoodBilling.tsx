@@ -1,5 +1,7 @@
+'use client';
+
 import { useState, useMemo } from 'react';
-import { useData } from '../context/DataContext';
+import { useData } from '@/hooks/useData';
 import { AmountDisplay } from './AmountDisplay';
 import { EmptyState } from './EmptyState';
 import { ConfirmModal } from './ConfirmModal';
@@ -47,49 +49,57 @@ export function FoodBilling() {
     return qty * price;
   }, [formData.quantity, formData.unitPrice]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.itemName || !formData.quantity || !formData.unitPrice) return;
 
-    if (editingId) {
-      updateFoodItem(editingId, {
-        itemName: formData.itemName,
-        quantity: parseFloat(formData.quantity),
-        unit: formData.unit,
-        unitPrice: parseFloat(formData.unitPrice),
-        category: formData.category,
-        date: formData.date,
-      });
-      setToast({ message: 'Food expense updated successfully!', type: 'success' });
-      setEditingId(null);
-    } else {
-      addFoodItem({
-        itemName: formData.itemName,
-        quantity: parseFloat(formData.quantity),
-        unit: formData.unit,
-        unitPrice: parseFloat(formData.unitPrice),
-        category: formData.category,
-        date: formData.date,
-      });
-      setToast({ message: 'Food expense added successfully!', type: 'success' });
-    }
+    try {
+      if (editingId) {
+        await updateFoodItem(editingId, {
+          itemName: formData.itemName,
+          quantity: parseFloat(formData.quantity),
+          unit: formData.unit,
+          unitPrice: parseFloat(formData.unitPrice),
+          category: formData.category,
+          date: formData.date,
+        });
+        setToast({ message: 'Food expense updated successfully!', type: 'success' });
+        setEditingId(null);
+      } else {
+        await addFoodItem({
+          itemName: formData.itemName,
+          quantity: parseFloat(formData.quantity),
+          unit: formData.unit,
+          unitPrice: parseFloat(formData.unitPrice),
+          category: formData.category,
+          date: formData.date,
+        });
+        setToast({ message: 'Food expense added successfully!', type: 'success' });
+      }
 
-    setFormData({
-      itemName: '',
-      quantity: '',
-      unit: 'kg',
-      unitPrice: '',
-      category: 'Ingredients',
-      date: new Date().toISOString().split('T')[0],
-    });
-    setShowForm(false);
+      setFormData({
+        itemName: '',
+        quantity: '',
+        unit: 'kg',
+        unitPrice: '',
+        category: 'Ingredients',
+        date: new Date().toISOString().split('T')[0],
+      });
+      setShowForm(false);
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : 'Error processing food expense', type: 'error' });
+    }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteId) return;
-    deleteFoodItem(deleteId);
-    setDeleteId(null);
-    setToast({ message: 'Food expense deleted successfully!', type: 'success' });
+    try {
+      await deleteFoodItem(deleteId);
+      setDeleteId(null);
+      setToast({ message: 'Food expense deleted successfully!', type: 'success' });
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : 'Error deleting food expense', type: 'error' });
+    }
   };
 
   const handleEdit = (item: typeof foodItems[0]) => {

@@ -1,5 +1,8 @@
+'use client';
+
 import { useState, ReactNode } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   Heart,
@@ -25,6 +28,7 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-cream-200 via-cream-300 to-cream-400">
@@ -79,35 +83,32 @@ export function Layout({ children }: LayoutProps) {
 
           {/* Navigation */}
           <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-            {navItems.map((item, index) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) =>
-                  `group flex items-center gap-3 px-4 py-3.5 rounded-2xl font-semibold transition-all duration-300 relative overflow-hidden ${
+            {navItems.map((item, index) => {
+              const isActive = pathname === item.to;
+              return (
+                <Link
+                  key={item.to}
+                  href={item.to}
+                  onClick={() => setSidebarOpen(false)}
+                  className={`group flex items-center gap-3 px-4 py-3.5 rounded-2xl font-semibold transition-all duration-300 relative overflow-hidden ${
                     isActive
                       ? 'bg-gradient-to-r from-saffron-500 to-gold-500 text-white shadow-glow scale-105'
                       : 'text-ink-700 hover:bg-white/60 hover:scale-105 hover:shadow-soft'
-                  }`
-                }
-                style={{ animationDelay: `${index * 50}ms` }}
-              >
-                {({ isActive }) => (
-                  <>
-                    <div className={`p-2 rounded-xl transition-all duration-300 ${
-                      isActive ? 'bg-white/20' : `bg-gradient-to-br ${item.color} opacity-0 group-hover:opacity-10`
-                    }`}>
-                      <item.icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? '' : 'group-hover:scale-110'}`} />
-                    </div>
-                    <span className="relative z-10">{item.label}</span>
-                    {isActive && (
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 w-2 h-2 bg-white rounded-full animate-pulse"></div>
-                    )}
-                  </>
-                )}
-              </NavLink>
-            ))}
+                  }`}
+                  style={{ animationDelay: `${index * 50}ms` }}
+                >
+                  <div className={`p-2 rounded-xl transition-all duration-300 ${
+                    isActive ? 'bg-white/20' : `bg-gradient-to-br ${item.color} opacity-0 group-hover:opacity-10`
+                  }`}>
+                    <item.icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? '' : 'group-hover:scale-110'}`} />
+                  </div>
+                  <span className="relative z-10">{item.label}</span>
+                  {isActive && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Footer Info */}
@@ -132,7 +133,7 @@ export function Layout({ children }: LayoutProps) {
       <main className="lg:ml-72 pt-20 lg:pt-0 min-h-screen">
         <div className="p-4 md:p-6 lg:p-10 max-w-[1600px] mx-auto">
           <div className="fade-in">
-            {children || <Outlet />}
+            {children}
           </div>
         </div>
       </main>

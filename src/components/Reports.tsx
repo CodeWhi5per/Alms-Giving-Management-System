@@ -1,5 +1,7 @@
+'use client';
+
 import { useState, useMemo } from 'react';
-import { useData } from '../context/DataContext';
+import { useData } from '@/hooks/useData';
 import { Toast } from './Toast';
 import { AmountDisplay } from './AmountDisplay';
 import { FileText, Download, Calendar, Eye } from 'lucide-react';
@@ -154,12 +156,12 @@ export function Reports() {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const marginBottom = 25; // Space reserved for footer
+    const marginBottom = 25;
+    const headerHeight = 70;
     const maxY = pageHeight - marginBottom;
 
     // Helper function to add header on each page
-    const addHeader = () => {
-      // Professional Letterhead Header
+    const addHeader = (pageNum: number) => {
       doc.setFillColor(232, 117, 26);
       doc.rect(0, 0, pageWidth, 35, 'F');
 
@@ -171,52 +173,46 @@ export function Reports() {
       doc.setFont('helvetica', 'normal');
       doc.text('Kossinnawaththa Village Community', pageWidth / 2, 25, { align: 'center' });
 
-      // Report Title
-      doc.setTextColor(28, 26, 22);
-      doc.setFontSize(18);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Expenses Report', pageWidth / 2, 50, { align: 'center' });
+      if (pageNum === 1) {
+        doc.setTextColor(28, 26, 22);
+        doc.setFontSize(18);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Expenses Report', pageWidth / 2, 50, { align: 'center' });
 
-      // Horizontal line
-      doc.setDrawColor(232, 117, 26);
-      doc.setLineWidth(0.5);
-      doc.line(14, 55, pageWidth - 14, 55);
+        doc.setDrawColor(232, 117, 26);
+        doc.setLineWidth(0.5);
+        doc.line(14, 55, pageWidth - 14, 55);
 
-      // Date range
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(100, 100, 100);
-      if (dateFrom || dateTo) {
-        const fromStr = dateFrom ? formatDate(dateFrom) : 'Beginning';
-        const toStr = dateTo ? formatDate(dateTo) : 'Present';
-        doc.text(`Reporting Period: ${fromStr} to ${toStr}`, 14, 65);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 100, 100);
+        if (dateFrom || dateTo) {
+          const fromStr = dateFrom ? formatDate(dateFrom) : 'Beginning';
+          const toStr = dateTo ? formatDate(dateTo) : 'Present';
+          doc.text(`Reporting Period: ${fromStr} to ${toStr}`, 14, 65);
+        } else {
+          doc.text('Reporting Period: All Time', 14, 65);
+        }
       } else {
-        doc.text('Reporting Period: All Time', 14, 65);
+        doc.setTextColor(100, 100, 100);
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        doc.text('Expenses Report (continued)', 14, 50, { align: 'left' });
       }
     };
 
-    // Helper function to check if we need a new page
-    const checkAddPage = (spaceNeeded: number) => {
-      if (currentY + spaceNeeded > maxY) {
-        doc.addPage();
-        addHeader();
-        return 75; // Return to starting Y position after header
-      }
-      return currentY;
-    };
+    // Add initial header and page
+    addHeader(1);
 
-    // Add initial header
-    addHeader();
-
-    let currentY = 75;
+    let currentY = headerHeight;
+    let currentPageNum = 1;
 
     // Food Expenses Section
-    currentY = checkAddPage(20);
     doc.setFontSize(13);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(232, 117, 26);
     doc.text('FOOD EXPENSES', 14, currentY);
-    currentY += 5;
+    currentY += 8;
 
     const foodTotal = filteredFoodItems.reduce((sum, i) => sum + i.total, 0);
     const foodData = filteredFoodItems.map((item, i) => [
@@ -237,19 +233,17 @@ export function Reports() {
         headStyles: { fillColor: [232, 117, 26], textColor: [255, 255, 255], fontStyle: 'bold' },
         alternateRowStyles: { fillColor: [253, 250, 245] },
         margin: { left: 14, right: 14, bottom: marginBottom },
+        pageBreak: 'auto',
         didDrawPage: (data) => {
-          // Add header on new pages created by autoTable
-          if (data.pageNumber > 1 && data.cursor) {
-            const yPos = data.cursor.y;
-            if (yPos < 70) {
-              addHeader();
-            }
+          if (data.pageNumber > currentPageNum) {
+            addHeader(data.pageNumber);
+            currentPageNum = data.pageNumber;
           }
         },
       });
       currentY = (doc as any).lastAutoTable.finalY + 8;
+      currentPageNum = doc.getNumberOfPages();
     } else {
-      currentY = checkAddPage(10);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'italic');
       doc.setTextColor(150, 150, 150);
@@ -257,7 +251,12 @@ export function Reports() {
       currentY += 15;
     }
 
-    currentY = checkAddPage(10);
+    if (currentY + 15 > maxY) {
+      doc.addPage();
+      addHeader(++currentPageNum);
+      currentY = headerHeight;
+    }
+
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(46, 125, 50);
@@ -265,7 +264,12 @@ export function Reports() {
     currentY += 15;
 
     // Budget Expenses by Topic
-    currentY = checkAddPage(15);
+    if (currentY + 15 > maxY) {
+      doc.addPage();
+      addHeader(++currentPageNum);
+      currentY = headerHeight;
+    }
+
     doc.setFontSize(13);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(232, 117, 26);
@@ -279,12 +283,17 @@ export function Reports() {
       const budgetLineTotal = (budget.lineItems || []).reduce((sum, item) => sum + item.total, 0);
       budgetTotal += budgetLineTotal;
 
-      currentY = checkAddPage(20);
+      if (currentY + 20 > maxY) {
+        doc.addPage();
+        addHeader(++currentPageNum);
+        currentY = headerHeight;
+      }
+
       doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(60, 60, 60);
       doc.text(budget.topic.toUpperCase(), 14, currentY);
-      currentY += 3;
+      currentY += 5;
 
       const budgetData = (budget.lineItems || []).map((item, i) => [
         (i + 1).toString(),
@@ -302,19 +311,23 @@ export function Reports() {
         headStyles: { fillColor: [100, 100, 100], textColor: [255, 255, 255], fontStyle: 'bold' },
         alternateRowStyles: { fillColor: [248, 248, 248] },
         margin: { left: 14, right: 14, bottom: marginBottom },
+        pageBreak: 'auto',
         didDrawPage: (data) => {
-          // Add header on new pages created by autoTable
-          if (data.pageNumber > 1 && data.cursor) {
-            const yPos = data.cursor.y;
-            if (yPos < 70) {
-              addHeader();
-            }
+          if (data.pageNumber > currentPageNum) {
+            addHeader(data.pageNumber);
+            currentPageNum = data.pageNumber;
           }
         },
       });
-      currentY = (doc as any).lastAutoTable.finalY + 5;
+      currentY = (doc as any).lastAutoTable.finalY + 8;
+      currentPageNum = doc.getNumberOfPages();
 
-      currentY = checkAddPage(10);
+      if (currentY + 15 > maxY) {
+        doc.addPage();
+        addHeader(++currentPageNum);
+        currentY = headerHeight;
+      }
+
       doc.setFontSize(9);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(60, 60, 60);
@@ -323,7 +336,12 @@ export function Reports() {
     });
 
     // Grand Total Box
-    currentY = checkAddPage(30);
+    if (currentY + 30 > maxY) {
+      doc.addPage();
+      addHeader(++currentPageNum);
+      currentY = headerHeight;
+    }
+
     const grandTotal = foodTotal + budgetTotal;
     doc.setFillColor(255, 248, 240);
     doc.roundedRect(14, currentY - 3, pageWidth - 28, 25, 3, 3, 'F');
