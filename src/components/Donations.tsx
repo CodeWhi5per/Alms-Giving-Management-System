@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useData } from '@/hooks/useData';
 import { AmountDisplay } from './AmountDisplay';
 import { EmptyState } from './EmptyState';
 import { ConfirmModal } from './ConfirmModal';
 import { Toast } from './Toast';
-import { Heart, Plus, Search, Trash2, SortAsc, SortDesc, CheckCircle2, Clock, Edit2 } from 'lucide-react';
+import { Heart, Plus, Search, Trash2, SortAsc, SortDesc, CheckCircle2, Clock, Edit2, Lock, Unlock } from 'lucide-react';
 
 type SortField = 'amount' | 'date';
 type SortOrder = 'asc' | 'desc';
@@ -30,6 +30,20 @@ export function Donations() {
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [paymentStatusLocked, setPaymentStatusLocked] = useState(false);
+
+  useEffect(() => {
+    // Load payment status lock state from localStorage
+    const storedLockState = localStorage.getItem('donationPaymentStatusLocked');
+    if (storedLockState !== null) {
+      setPaymentStatusLocked(JSON.parse(storedLockState));
+    }
+  }, []);
+
+  useEffect(() => {
+    // Save payment status lock state to localStorage
+    localStorage.setItem('donationPaymentStatusLocked', JSON.stringify(paymentStatusLocked));
+  }, [paymentStatusLocked]);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -108,6 +122,10 @@ export function Donations() {
   };
 
   const handleToggleCollected = async (id: string) => {
+    if (paymentStatusLocked) {
+      setToast({ message: 'Payment status editing is currently locked!', type: 'error' });
+      return;
+    }
     try {
       await toggleDonationCollected(id);
       setToast({ message: 'Payment status updated!', type: 'success' });
@@ -155,13 +173,36 @@ export function Donations() {
           <h1 className="text-4xl font-bold text-ink-900 mb-2">Donations</h1>
           <p className="text-ink-600 text-lg">Track all donations and payment status</p>
         </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-saffron-500 to-gold-500 text-white font-semibold hover:shadow-glow transition-all duration-300 hover:scale-105"
-        >
-          <Plus className="w-5 h-5" />
-          Add Donation
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setPaymentStatusLocked(!paymentStatusLocked)}
+            className={`flex items-center gap-2 px-4 py-3 rounded-2xl font-semibold transition-all duration-300 hover:scale-105 ${
+              paymentStatusLocked
+                ? 'bg-red-500 text-white shadow-lg hover:shadow-red-500/50'
+                : 'bg-gray-200 text-gray-700 shadow-md hover:shadow-gray-400/50'
+            }`}
+            title={paymentStatusLocked ? 'Payment status editing is locked' : 'Click to lock payment status editing'}
+          >
+            {paymentStatusLocked ? (
+              <>
+                <Lock className="w-5 h-5" />
+                Status Locked
+              </>
+            ) : (
+              <>
+                <Unlock className="w-5 h-5" />
+                Status Unlocked
+              </>
+            )}
+          </button>
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-saffron-500 to-gold-500 text-white font-semibold hover:shadow-glow transition-all duration-300 hover:scale-105"
+          >
+            <Plus className="w-5 h-5" />
+            Add Donation
+          </button>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -391,12 +432,19 @@ export function Donations() {
                       <div className="flex justify-center">
                         <button
                           onClick={() => handleToggleCollected(donation.id)}
-                          className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all duration-300 hover:scale-105 ${
+                          disabled={paymentStatusLocked}
+                          className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all duration-300 ${
+                            paymentStatusLocked
+                              ? 'opacity-50 cursor-not-allowed'
+                              : 'hover:scale-105'
+                          } ${
                             donation.collected
                               ? 'bg-gradient-to-r from-forest-500 to-emerald-500 text-white shadow-md hover:shadow-lg'
                               : 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md hover:shadow-lg'
                           }`}
+                          title={paymentStatusLocked ? 'Payment status editing is locked' : 'Click to toggle payment status'}
                         >
+                          {paymentStatusLocked && <Lock className="w-4 h-4" />}
                           {donation.collected ? (
                             <>
                               <CheckCircle2 className="w-4 h-4" />
