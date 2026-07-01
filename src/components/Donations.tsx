@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useData } from '@/hooks/useData';
+import { useAuth } from '@/hooks/useAuth';
 import { AmountDisplay } from './AmountDisplay';
 import { EmptyState } from './EmptyState';
 import { ConfirmModal } from './ConfirmModal';
@@ -22,6 +23,7 @@ function formatDate(dateStr: string): string {
 
 export function Donations() {
   const { donations, addDonation, updateDonation, deleteDonation, toggleDonationCollected, totals } = useData();
+  const { isAdmin } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -174,34 +176,38 @@ export function Donations() {
           <p className="text-ink-600 text-lg">Track all donations and payment status</p>
         </div>
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setPaymentStatusLocked(!paymentStatusLocked)}
-            className={`flex items-center gap-2 px-4 py-3 rounded-2xl font-semibold transition-all duration-300 hover:scale-105 ${
-              paymentStatusLocked
-                ? 'bg-red-500 text-white shadow-lg hover:shadow-red-500/50'
-                : 'bg-gray-200 text-gray-700 shadow-md hover:shadow-gray-400/50'
-            }`}
-            title={paymentStatusLocked ? 'Payment status editing is locked' : 'Click to lock payment status editing'}
-          >
-            {paymentStatusLocked ? (
-              <>
-                <Lock className="w-5 h-5" />
-                Status Locked
-              </>
-            ) : (
-              <>
-                <Unlock className="w-5 h-5" />
-                Status Unlocked
-              </>
-            )}
-          </button>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-saffron-500 to-gold-500 text-white font-semibold hover:shadow-glow transition-all duration-300 hover:scale-105"
-          >
-            <Plus className="w-5 h-5" />
-            Add Donation
-          </button>
+          {isAdmin && (
+            <>
+              <button
+                onClick={() => setPaymentStatusLocked(!paymentStatusLocked)}
+                className={`flex items-center gap-2 px-4 py-3 rounded-2xl font-semibold transition-all duration-300 hover:scale-105 ${
+                  paymentStatusLocked
+                    ? 'bg-red-500 text-white shadow-lg hover:shadow-red-500/50'
+                    : 'bg-gray-200 text-gray-700 shadow-md hover:shadow-gray-400/50'
+                }`}
+                title={paymentStatusLocked ? 'Payment status editing is locked' : 'Click to lock payment status editing'}
+              >
+                {paymentStatusLocked ? (
+                  <>
+                    <Lock className="w-5 h-5" />
+                    Status Locked
+                  </>
+                ) : (
+                  <>
+                    <Unlock className="w-5 h-5" />
+                    Status Unlocked
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => setShowForm(!showForm)}
+                className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-saffron-500 to-gold-500 text-white font-semibold hover:shadow-glow transition-all duration-300 hover:scale-105"
+              >
+                <Plus className="w-5 h-5" />
+                Add Donation
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -417,7 +423,7 @@ export function Donations() {
                   <th className="px-6 py-4 text-right text-sm font-bold text-ink-800">Amount (LKR)</th>
                   <th className="px-6 py-4 text-center text-sm font-bold text-ink-800">Payment Status</th>
                   <th className="px-6 py-4 text-left text-sm font-bold text-ink-800">Date</th>
-                  <th className="px-6 py-4 text-center text-sm font-bold text-ink-800">Actions</th>
+                  {isAdmin && <th className="px-6 py-4 text-center text-sm font-bold text-ink-800">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
@@ -431,20 +437,20 @@ export function Donations() {
                     <td className="px-6 py-4">
                       <div className="flex justify-center">
                         <button
-                          onClick={() => handleToggleCollected(donation.id)}
-                          disabled={paymentStatusLocked}
+                          onClick={() => isAdmin && handleToggleCollected(donation.id)}
+                          disabled={paymentStatusLocked || !isAdmin}
                           className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all duration-300 ${
-                            paymentStatusLocked
-                              ? 'opacity-50 cursor-not-allowed'
+                            (paymentStatusLocked || !isAdmin)
+                              ? 'opacity-70 cursor-not-allowed'
                               : 'hover:scale-105'
                           } ${
                             donation.collected
                               ? 'bg-gradient-to-r from-forest-500 to-emerald-500 text-white shadow-md hover:shadow-lg'
                               : 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md hover:shadow-lg'
                           }`}
-                          title={paymentStatusLocked ? 'Payment status editing is locked' : 'Click to toggle payment status'}
+                          title={!isAdmin ? 'View only mode' : paymentStatusLocked ? 'Payment status editing is locked' : 'Click to toggle payment status'}
                         >
-                          {paymentStatusLocked && <Lock className="w-4 h-4" />}
+                          {paymentStatusLocked && isAdmin && <Lock className="w-4 h-4" />}
                           {donation.collected ? (
                             <>
                               <CheckCircle2 className="w-4 h-4" />
@@ -460,24 +466,26 @@ export function Donations() {
                       </div>
                     </td>
                     <td className="px-6 py-4 text-sm text-ink-600 font-medium">{formatDate(donation.date)}</td>
-                    <td className="px-6 py-4">
-                      <div className="flex justify-center gap-2">
-                        <button
-                          onClick={() => handleEdit(donation)}
-                          className="p-2 text-ink-400 hover:text-saffron-600 hover:bg-saffron-50 rounded-xl transition-all duration-200 hover:scale-110"
-                          title="Edit donation"
-                        >
-                          <Edit2 className="w-5 h-5" />
-                        </button>
-                        <button
-                          onClick={() => setDeleteId(donation.id)}
-                          className="p-2 text-ink-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all duration-200 hover:scale-110"
-                          title="Delete donation"
-                        >
-                          <Trash2 className="w-5 h-5" />
-                        </button>
-                      </div>
-                    </td>
+                    {isAdmin && (
+                      <td className="px-6 py-4">
+                        <div className="flex justify-center gap-2">
+                          <button
+                            onClick={() => handleEdit(donation)}
+                            className="p-2 text-ink-400 hover:text-saffron-600 hover:bg-saffron-50 rounded-xl transition-all duration-200 hover:scale-110"
+                            title="Edit donation"
+                          >
+                            <Edit2 className="w-5 h-5" />
+                          </button>
+                          <button
+                            onClick={() => setDeleteId(donation.id)}
+                            className="p-2 text-ink-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all duration-200 hover:scale-110"
+                            title="Delete donation"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

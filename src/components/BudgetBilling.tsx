@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useData } from '@/hooks/useData';
+import { useAuth } from '@/hooks/useAuth';
 import { BudgetItem, BudgetLineItem } from '@/lib/types';
 import { AmountDisplay } from './AmountDisplay';
 import { EmptyState } from './EmptyState';
@@ -27,6 +28,7 @@ export function BudgetBilling() {
     deleteBudgetLineItem,
     totals
   } = useData();
+  const { isAdmin } = useAuth();
 
   const [showForm, setShowForm] = useState(false);
   const [editingBudget, setEditingBudget] = useState<string | null>(null);
@@ -167,22 +169,24 @@ export function BudgetBilling() {
           <h1 className="text-3xl font-bold text-ink-900">Budget Billing</h1>
           <p className="text-ink-500 mt-1">Manage budget topics and line items</p>
         </div>
-        <button
-          onClick={() => {
-            setShowForm(!showForm);
-            setEditingBudget(null);
-            setFormData({
-              topic: '',
-              description: '',
-              estimatedAmount: '',
-              date: new Date().toISOString().split('T')[0],
-            });
-          }}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-saffron-500 text-white font-medium hover:bg-saffron-600 transition-colors shadow-sm"
-        >
-          <Plus className="w-5 h-5" />
-          Create Budget
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => {
+              setShowForm(!showForm);
+              setEditingBudget(null);
+              setFormData({
+                topic: '',
+                description: '',
+                estimatedAmount: '',
+                date: new Date().toISOString().split('T')[0],
+              });
+            }}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-saffron-500 text-white font-medium hover:bg-saffron-600 transition-colors shadow-sm"
+          >
+            <Plus className="w-5 h-5" />
+            Create Budget
+          </button>
+        )}
       </div>
 
       {/* Total Budget Card */}
@@ -201,7 +205,7 @@ export function BudgetBilling() {
       </div>
 
       {/* Add/Edit Budget Form */}
-      {showForm && (
+      {showForm && isAdmin && (
         <div className="bg-white rounded-2xl shadow-sm border border-ink-100 p-6">
           <h2 className="text-lg font-semibold text-ink-900 mb-4">
             {editingBudget ? 'Edit Budget' : 'Create New Budget'}
@@ -322,20 +326,24 @@ export function BudgetBilling() {
                     </div>
 
                     <div className="flex items-center gap-2 ml-4">
-                      <button
-                        onClick={() => handleEditBudget(budget)}
-                        className="p-2 text-ink-400 hover:text-saffron-600 hover:bg-saffron-50 rounded-lg transition-colors"
-                        title="Edit budget"
-                      >
-                        <Edit className="w-5 h-5" />
-                      </button>
-                      <button
-                        onClick={() => setDeleteId(budget.id)}
-                        className="p-2 text-ink-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Delete budget"
-                      >
-                        <Trash2 className="w-5 h-5" />
-                      </button>
+                      {isAdmin && (
+                        <>
+                          <button
+                            onClick={() => handleEditBudget(budget)}
+                            className="p-2 text-ink-400 hover:text-saffron-600 hover:bg-saffron-50 rounded-lg transition-colors"
+                            title="Edit budget"
+                          >
+                            <Edit className="w-5 h-5" />
+                          </button>
+                          <button
+                            onClick={() => setDeleteId(budget.id)}
+                            className="p-2 text-ink-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete budget"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </>
+                      )}
                       <button
                         onClick={() => toggleBudgetExpand(budget.id)}
                         className="p-2 text-ink-400 hover:text-ink-700 hover:bg-ink-50 rounded-lg transition-colors"
@@ -346,7 +354,7 @@ export function BudgetBilling() {
                   </div>
 
                   {/* Add Item Button */}
-                  {isExpanded && (
+                  {isExpanded && isAdmin && (
                     <div className="mt-4">
                       {showLineItemForm !== budget.id ? (
                         <button
@@ -434,7 +442,7 @@ export function BudgetBilling() {
                             <th className="px-6 py-3 text-right text-xs font-semibold text-ink-700">Quantity</th>
                             <th className="px-6 py-3 text-right text-xs font-semibold text-ink-700">Unit Price</th>
                             <th className="px-6 py-3 text-right text-xs font-semibold text-ink-700">Total</th>
-                            <th className="px-6 py-3 text-center text-xs font-semibold text-ink-700">Actions</th>
+                            {isAdmin && <th className="px-6 py-3 text-center text-xs font-semibold text-ink-700">Actions</th>}
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-ink-100">
@@ -452,15 +460,17 @@ export function BudgetBilling() {
                               <td className="px-6 py-3 text-sm font-semibold text-saffron-600 text-right">
                                 <AmountDisplay amount={item.total} />
                               </td>
-                              <td className="px-6 py-3 text-center">
-                                <button
-                                  onClick={() => setDeleteLineItemId({ budgetId: budget.id, lineItemId: item.id })}
-                                  className="p-1.5 text-ink-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                  title="Delete item"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </td>
+                              {isAdmin && (
+                                <td className="px-6 py-3 text-center">
+                                  <button
+                                    onClick={() => setDeleteLineItemId({ budgetId: budget.id, lineItemId: item.id })}
+                                    className="p-1.5 text-ink-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                    title="Delete item"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </td>
+                              )}
                             </tr>
                           ))}
                         </tbody>

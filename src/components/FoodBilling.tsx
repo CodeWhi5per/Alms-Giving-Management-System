@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useData } from '@/hooks/useData';
+import { useAuth } from '@/hooks/useAuth';
 import { AmountDisplay } from './AmountDisplay';
 import { EmptyState } from './EmptyState';
 import { ConfirmModal } from './ConfirmModal';
@@ -21,6 +22,7 @@ function formatDate(dateStr: string): string {
 
 export function FoodBilling() {
   const { foodItems, addFoodItem, updateFoodItem, deleteFoodItem } = useData();
+  const { isAdmin } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
@@ -136,13 +138,15 @@ export function FoodBilling() {
           <h1 className="text-3xl font-bold text-ink-900">Food Billing</h1>
           <p className="text-ink-500 mt-1">Track food and ingredient expenses</p>
         </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-saffron-500 text-white font-medium hover:bg-saffron-600 transition-colors shadow-sm"
-        >
-          <Plus className="w-5 h-5" />
-          Add Item
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-saffron-500 text-white font-medium hover:bg-saffron-600 transition-colors shadow-sm"
+          >
+            <Plus className="w-5 h-5" />
+            Add Item
+          </button>
+        )}
       </div>
 
       {/* Total Food Expenses Card */}
@@ -161,7 +165,7 @@ export function FoodBilling() {
       </div>
 
       {/* Add Food Item Form */}
-      {showForm && (
+      {showForm && isAdmin && (
         <div className="bg-white rounded-2xl shadow-sm border border-ink-100 p-6">
           <h2 className="text-lg font-semibold text-ink-900 mb-4">{editingId ? 'Edit Food Expense' : 'Add Food Expense'}</h2>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -312,7 +316,7 @@ export function FoodBilling() {
                     <th className="px-4 py-3 text-right text-sm font-semibold text-ink-700">Unit Price</th>
                     <th className="px-4 py-3 text-right text-sm font-semibold text-ink-700">Total</th>
                     <th className="px-4 py-3 text-left text-sm font-semibold text-ink-700">Date</th>
-                    <th className="px-4 py-3 text-center text-sm font-semibold text-ink-700">Actions</th>
+                    {isAdmin && <th className="px-4 py-3 text-center text-sm font-semibold text-ink-700">Actions</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ink-100">
@@ -334,24 +338,26 @@ export function FoodBilling() {
                         <AmountDisplay amount={item.total} className="text-saffron-600" />
                       </td>
                       <td className="px-4 py-3 text-sm text-ink-500">{formatDate(item.date)}</td>
-                      <td className="px-4 py-3 text-center">
-                        <div className="flex justify-center gap-2">
-                          <button
-                            onClick={() => handleEdit(item)}
-                            className="p-2 text-ink-400 hover:text-saffron-600 hover:bg-saffron-50 rounded-lg transition-colors"
-                            title="Edit item"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteId(item.id)}
-                            className="p-2 text-ink-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Delete item"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
+                      {isAdmin && (
+                        <td className="px-4 py-3 text-center">
+                          <div className="flex justify-center gap-2">
+                            <button
+                              onClick={() => handleEdit(item)}
+                              className="p-2 text-ink-400 hover:text-saffron-600 hover:bg-saffron-50 rounded-lg transition-colors"
+                              title="Edit item"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => setDeleteId(item.id)}
+                              className="p-2 text-ink-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              title="Delete item"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

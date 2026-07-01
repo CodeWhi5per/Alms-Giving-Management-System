@@ -25,6 +25,19 @@ const SQL_QUERIES = [
   // Create database if not exists
   `CREATE DATABASE IF NOT EXISTS ${database}`,
 
+  // Users table
+  `CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('admin', 'guest') DEFAULT 'admin',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_username (username)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
+  // Insert default admin user (Danushka / Milinona123#)
+  `INSERT IGNORE INTO users (username, password, role) VALUES ('Danushka', 'Vini123#', 'admin')`,
 
   // Donations table
   `CREATE TABLE IF NOT EXISTS donations (
@@ -79,6 +92,22 @@ const SQL_QUERIES = [
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (budget_id) REFERENCES budget_items(id) ON DELETE CASCADE,
     INDEX idx_budget_id (budget_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
+  // Bills table
+  `CREATE TABLE IF NOT EXISTS bills (
+    id VARCHAR(36) PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    amount DECIMAL(10, 2) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    vendor VARCHAR(255),
+    bill_date DATE NOT NULL,
+    image_path VARCHAR(500) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_bill_date (bill_date),
+    INDEX idx_category (category)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 ];
 

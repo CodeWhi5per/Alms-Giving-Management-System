@@ -43,6 +43,19 @@ export interface BudgetItem {
   lineItems?: BudgetLineItem[];
 }
 
+export interface Bill {
+  id: string;
+  title: string;
+  description?: string;
+  amount: number;
+  category: string;
+  vendor?: string;
+  billDate: string;
+  imagePath: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface Totals {
   totalDonations: number;
   totalCollectedDonations: number;
@@ -56,4 +69,3 @@ export interface Totals {
   pendingDonorCount: number;
   expenseEntryCount: number;
 }
-

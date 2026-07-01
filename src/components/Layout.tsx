@@ -3,6 +3,7 @@
 import { useState, ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import {
   LayoutDashboard,
   Heart,
@@ -12,6 +13,11 @@ import {
   Menu,
   X,
   Sparkles,
+  Receipt,
+  LogOut,
+  Shield,
+  Eye,
+  User,
 } from 'lucide-react';
 
 const navItems = [
@@ -19,6 +25,7 @@ const navItems = [
   { to: '/donations', icon: Heart, label: 'Donations', color: 'from-rose-500 to-pink-500' },
   { to: '/food-billing', icon: UtensilsCrossed, label: 'Food Billing', color: 'from-emerald-500 to-teal-500' },
   { to: '/budget-billing', icon: Wallet, label: 'Budget Billing', color: 'from-amber-500 to-orange-500' },
+  { to: '/bills', icon: Receipt, label: 'Bills', color: 'from-violet-500 to-purple-500' },
   { to: '/reports', icon: FileText, label: 'Reports', color: 'from-blue-500 to-indigo-500' },
 ];
 
@@ -26,9 +33,22 @@ interface LayoutProps {
   children?: ReactNode;
 }
 
-export function Layout({ children }: LayoutProps) {
+// Inner component that uses useAuth (must be inside AuthProvider)
+function LayoutInner({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const { user, isAdmin, isGuest, logout, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cream-200 via-cream-300 to-cream-400">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-saffron-500/30 border-t-saffron-500 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-ink-600 font-medium">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-cream-200 via-cream-300 to-cream-400">
@@ -111,9 +131,52 @@ export function Layout({ children }: LayoutProps) {
             })}
           </nav>
 
-          {/* Footer Info */}
+          {/* User Info & Logout */}
           <div className="p-4 border-t border-white/20 bg-gradient-to-r from-ink-50/50 to-cream-100/50">
-            <div className="text-center">
+            {/* User Badge */}
+            <div className="flex items-center gap-3 p-3 bg-white/60 rounded-xl mb-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                isAdmin 
+                  ? 'bg-gradient-to-br from-saffron-500 to-gold-500' 
+                  : 'bg-gradient-to-br from-forest-500 to-emerald-500'
+              }`}>
+                {isAdmin ? (
+                  <Shield className="w-5 h-5 text-white" />
+                ) : (
+                  <Eye className="w-5 h-5 text-white" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-ink-900 truncate flex items-center gap-2">
+                  <User className="w-3.5 h-3.5" />
+                  {user || 'Unknown'}
+                </p>
+                <p className={`text-xs font-medium ${isAdmin ? 'text-saffron-600' : 'text-forest-600'}`}>
+                  {isAdmin ? 'Administrator' : 'Guest Viewer'}
+                </p>
+              </div>
+            </div>
+
+            {/* Guest Mode Notice */}
+            {isGuest && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl mb-3">
+                <p className="text-xs text-amber-700 text-center font-medium">
+                  View-only mode • No editing
+                </p>
+              </div>
+            )}
+
+            {/* Logout Button */}
+            <button
+              onClick={logout}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-ink-100 hover:bg-red-50 text-ink-700 hover:text-red-600 rounded-xl font-medium text-sm transition-all duration-300 hover:scale-[1.02]"
+            >
+              <LogOut className="w-4 h-4" />
+              Logout
+            </button>
+
+            {/* Footer Info */}
+            <div className="text-center mt-3">
               <p className="text-xs text-ink-500 font-medium mb-1">Kossinnawaththa Village</p>
               <p className="text-xs text-ink-400">Community Initiative</p>
             </div>
@@ -140,3 +203,13 @@ export function Layout({ children }: LayoutProps) {
     </div>
   );
 }
+
+// Exported Layout wraps LayoutInner with AuthProvider so useAuth always has context
+export function Layout({ children }: LayoutProps) {
+  return (
+    <AuthProvider>
+      <LayoutInner>{children}</LayoutInner>
+    </AuthProvider>
+  );
+}
+
